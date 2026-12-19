@@ -181,6 +181,10 @@ $('cart-toggle').addEventListener('click', () => {
   const cart = $('cart');
   const collapsed = cart.classList.toggle('collapsed');
   $('cart-toggle').setAttribute('aria-expanded', String(!collapsed));
+  if (!collapsed) {
+    $('cart-heading').focus();
+    cart.scrollIntoView({ block: 'start' });
+  }
 });
 $('cart').classList.add('collapsed');
 
