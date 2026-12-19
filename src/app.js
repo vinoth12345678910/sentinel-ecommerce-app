@@ -1,8 +1,12 @@
 // @ts-check
 import express from 'express';
+import { productsRouter } from './products.js';
 
-/** Build the Express app (no listening, so tests can bind an ephemeral port). */
-export function createApp() {
+/**
+ * Build the Express app (no listening, so tests can bind an ephemeral port).
+ * @param {import('better-sqlite3').Database} db
+ */
+export function createApp(db) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json());
@@ -10,6 +14,8 @@ export function createApp() {
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  app.use('/api/products', productsRouter(db));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
