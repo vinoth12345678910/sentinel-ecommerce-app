@@ -40,3 +40,16 @@
 - **Env audit:** the only `process.env` read in `src` is `loadConfig` (`PORT`, `DB_PATH`), both with defaults; an invalid `PORT` throws a clear error. `npm audit --omit=dev` found 0 vulnerabilities.
 - **Perf pass (no change needed):** with 20 connections, `/api/products` and `?q=` each do roughly 29k req/s with p99 of 1 ms, and checkout (add + checkout, SQLite with a write per request) does about 1k req/s with p99 17 ms. Nothing slow, so no index was added; the LIKE search scans 12 rows.
 - **Gotcha:** Docker Desktop's daemon was off, so the daemon had to be started before `docker build`; the first build is slow because of the base image pull and `npm ci`.
+
+## Phase 1 — architecture check and phase teach-back
+- **Shape:** 8 small modules in `src/` (about 420 lines), a 3-file frontend, no framework. Dependencies: express and better-sqlite3 only.
+- **Deepen later (not now):** `src/cart.js` (222 lines) holds the cart, checkout and orders routes plus the checkout transaction. If the app grows, split `checkout` and `orders` out so the transaction is a testable function behind a narrow interface. Nothing to merge: modules do not overlap.
+- **What held up:** `createApp(db)` taking the database made every test use an in-memory DB; config in one function made the env-var rule checkable with one grep.
+- **What surprised us:** the schema needed one change in 1c (`orders.session_id`); visual-check found two real layout problems that the API tests could not.
+
+## Phase 2 — failure branches (teach-back)
+- **One concern each, cut from `main`:** `fail/no-dockerfile`, `fail/leaked-secret`, `fail/unguarded-env`, `fail/wrong-port-crash`, `fail/vulnerable-lockfile`. Each fails its own check and passes the rest, checked locally (lint, tsc, tests, audit, Dockerfile present, secret grep, boot and `/health` probe).
+- **Make breakage invisible to the other checks:** the unguarded env var is read in `server.js` (not `app.js`), so tests still pass but startup crashes; a cast keeps `tsc` quiet. The `/crash` route throws from `setImmediate` so it kills the process instead of becoming a 500.
+- **Lockfile branch must stay installable:** `npm ci` needs `package.json` and the lockfile to agree, so the branch pins `express` to `4.17.1` and regenerates the lock. `npm audit` then reports 4 high findings; the install still works.
+- **Gotcha:** the first `fail/wrong-port-crash` run still served on `$PORT` because a scripted text replace silently matched nothing (`server.js` had changed in 1b). Verify the broken behaviour, not just that the commit exists.
+- **CI:** the workflow only runs on `main` and pull requests, so pushed `fail/*` branches do not run CI until a PR is opened against them.
