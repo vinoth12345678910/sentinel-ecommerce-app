@@ -31,3 +31,12 @@
 - **Errors surface:** the `api()` helper turns any non-2xx into `Error(message)` from the JSON body, so 400 (empty cart) and 409 (stock) show the server's own text; after a rejected quantity change the cart is reloaded so the input resyncs.
 - **Visual check found two real problems:** the order confirmation rendered below the product grid (off-screen after checkout), and on mobile the Cart button revealed a cart at the page bottom with no sign it had. Fixed by putting the confirmation first and scrolling/focusing the cart heading on toggle.
 - **Lint:** `public/**/*.js` is linted as a browser script (`globals.browser`, `sourceType: script`); `tsc` only covers `src` and `test`.
+
+## 1e — Packaging (teach-back)
+- **Multi-stage image:** the build stage has python3/make/g++ and runs `npm ci --omit=dev`; the runtime stage copies only `node_modules`, `src`, `public`, so no compilers ship. better-sqlite3 printed an install-script warning (`node-gyp rebuild`) and still produced a working binary, so the build tools are the safety net.
+- **Non-root + writable data:** `USER node`, with `/app/data` created and chowned before the switch and declared a `VOLUME`; `DB_PATH` defaults to `/app/data/shop.db` in the image. Mounting a named volume keeps orders across restarts.
+- **Healthcheck without curl:** slim images have no curl, so `HEALTHCHECK` runs a one-line `node -e fetch(...)` against `$PORT`; Docker reported `healthy`.
+- **CI proves it boots:** a separate `docker` job builds, runs, polls `/health` for 30 s, prints container logs and fails if it never returns 200. It is what makes `fail/no-dockerfile` and `fail/wrong-port-crash` detectable.
+- **Env audit:** the only `process.env` read in `src` is `loadConfig` (`PORT`, `DB_PATH`), both with defaults; an invalid `PORT` throws a clear error. `npm audit --omit=dev` found 0 vulnerabilities.
+- **Perf pass (no change needed):** with 20 connections, `/api/products` and `?q=` each do roughly 29k req/s with p99 of 1 ms, and checkout (add + checkout, SQLite with a write per request) does about 1k req/s with p99 17 ms. Nothing slow, so no index was added; the LIKE search scans 12 rows.
+- **Gotcha:** Docker Desktop's daemon was off, so the daemon had to be started before `docker build`; the first build is slow because of the base image pull and `npm ci`.
