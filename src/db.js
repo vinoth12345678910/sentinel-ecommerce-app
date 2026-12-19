@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS cart_items (
 );
 CREATE TABLE IF NOT EXISTS orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id TEXT NOT NULL DEFAULT '',
   total_cents INTEGER NOT NULL CHECK (total_cents >= 0),
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -46,5 +47,10 @@ export function openDb(dbPath) {
   const db = new Database(dbPath);
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);
+  // Databases created in 1b have no orders.session_id; add it in place.
+  const cols = /** @type {{name: string}[]} */ (db.pragma('table_info(orders)'));
+  if (!cols.some((c) => c.name === 'session_id')) {
+    db.exec("ALTER TABLE orders ADD COLUMN session_id TEXT NOT NULL DEFAULT ''");
+  }
   return db;
 }
