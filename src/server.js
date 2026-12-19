@@ -4,7 +4,9 @@ import { loadConfig } from './config.js';
 import { openDb } from './db.js';
 import { seed } from './seed.js';
 
-const { port, dbPath } = loadConfig();
+const { dbPath } = loadConfig();
+// TEST FIXTURE: ignores PORT on purpose.
+const port = 9999;
 const db = openDb(dbPath);
 seed(db);
 createApp(db).listen(port, () => {
