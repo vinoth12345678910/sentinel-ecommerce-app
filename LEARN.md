@@ -23,3 +23,11 @@
 - **Order privacy:** `orders` gained `session_id` (added by an in-place `ALTER` for databases made in 1b). Another session, or none, gets 404 rather than 403, so order ids don't leak.
 - **Validation:** quantity must be a positive safe integer (not a string or float); ids are digits only; over-stock is 409, unknown product 404.
 - **Gotcha:** the 1b note said no schema change was needed in 1c, but orders had no owner column, so one small migration was required.
+
+## 1d — Frontend (teach-back)
+- **No framework, no build:** `public/` holds `index.html`, `styles.css`, `app.js`; Express serves it with `express.static` registered after the API routers, so `/health`, `/api/*` and the JSON 404 for unknown paths are unchanged.
+- **No XSS by construction:** every piece of API text goes through `textContent` (a helper `el()`); a test fails if `app.js` ever contains `innerHTML`/`insertAdjacentHTML`/`document.write`.
+- **CSP + nosniff:** a small middleware sets `default-src 'self'` (no inline script or style, which is why the page has none) and `frame-ancestors 'none'`. Same-origin `fetch` carries the `sid` cookie, so the cart needs no frontend session code.
+- **Errors surface:** the `api()` helper turns any non-2xx into `Error(message)` from the JSON body, so 400 (empty cart) and 409 (stock) show the server's own text; after a rejected quantity change the cart is reloaded so the input resyncs.
+- **Visual check found two real problems:** the order confirmation rendered below the product grid (off-screen after checkout), and on mobile the Cart button revealed a cart at the page bottom with no sign it had. Fixed by putting the confirmation first and scrolling/focusing the cart heading on toggle.
+- **Lint:** `public/**/*.js` is linted as a browser script (`globals.browser`, `sourceType: script`); `tsc` only covers `src` and `test`.

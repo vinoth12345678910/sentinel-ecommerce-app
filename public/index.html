@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sentinel Shop</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#catalog-heading">Skip to products</a>
+  <header class="top">
+    <h1>Sentinel Shop</h1>
+    <button type="button" id="cart-toggle" class="btn" aria-controls="cart" aria-expanded="false">
+      Cart (<span id="cart-count">0</span>)
+    </button>
+  </header>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <main class="layout">
+    <section id="confirmation" class="confirmation" aria-labelledby="confirm-heading" hidden>
+      <h2 id="confirm-heading" tabindex="-1">Order confirmed</h2>
+      <p>Order number: <strong id="order-id"></strong></p>
+      <ul id="order-items"></ul>
+      <p>Total paid: <strong id="order-total"></strong></p>
+      <button type="button" id="continue" class="btn">Continue shopping</button>
+    </section>
+    <section aria-labelledby="catalog-heading">
+      <h2 id="catalog-heading" tabindex="-1">Products</h2>
+      <form id="search-form" role="search" class="search">
+        <label for="q">Search products</label>
+        <input id="q" name="q" type="search" autocomplete="off">
+        <button type="submit" class="btn">Search</button>
+      </form>
+      <ul id="products" class="grid" aria-label="Product list"></ul>
+    </section>
+    <aside id="cart" class="cart" aria-labelledby="cart-heading">
+      <h2 id="cart-heading" tabindex="-1">Your cart</h2>
+      <p id="cart-empty">Your cart is empty.</p>
+      <ul id="cart-items" class="cart-items"></ul>
+      <p class="total">Total: <strong id="cart-total">$0.00</strong></p>
+      <button type="button" id="checkout" class="btn primary" disabled>Checkout</button>
+      <p id="cart-error" class="error" role="alert"></p>
+    </aside>
+  </main>
+</body>
+</html>

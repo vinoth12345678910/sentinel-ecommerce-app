@@ -1,7 +1,11 @@
 // @ts-check
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { productsRouter } from './products.js';
 import { cartRouter, checkoutRouter, ordersRouter } from './cart.js';
+
+const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
 /**
  * Build the Express app (no listening, so tests can bind an ephemeral port).
@@ -10,6 +14,12 @@ import { cartRouter, checkoutRouter, ordersRouter } from './cart.js';
 export function createApp(db) {
   const app = express();
   app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('Content-Security-Policy',
+      "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    next();
+  });
   app.use(express.json());
 
   app.get('/health', (_req, res) => {
@@ -20,6 +30,8 @@ export function createApp(db) {
   app.use('/api/cart', cartRouter(db));
   app.use('/api/checkout', checkoutRouter(db));
   app.use('/api/orders', ordersRouter(db));
+
+  app.use(express.static(publicDir));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
