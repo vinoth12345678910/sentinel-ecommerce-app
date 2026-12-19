@@ -22,6 +22,13 @@ export function createApp(db) {
   });
   app.use(express.json());
 
+  // TEST FIXTURE: an uncaught exception that kills the process.
+  app.get('/crash', () => {
+    setImmediate(() => {
+      throw new Error('crash route hit');
+    });
+  });
+
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
