@@ -1,6 +1,7 @@
 // @ts-check
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
+import './payments.js';
 import { openDb } from './db.js';
 import { seed } from './seed.js';
 
