@@ -15,3 +15,11 @@
 - **Safe search:** SQL is always prepared with `?` params. `q` is also escaped for `%`, `_` and `\` so a user can't use LIKE wildcards; `LIKE` is case-insensitive for ASCII.
 - **Id validation:** `/^\d+$/` gives 400 for `abc`, `1.5`, `-1`; a valid but unknown id gives 404. Both return JSON `{error}`.
 - **Gotchas:** `better-sqlite3` is a native module (npm warns about install scripts but a prebuilt binary loaded fine); money is stored as integer cents to avoid float errors.
+
+## 1c — Cart and checkout (teach-back)
+- **Session, not accounts (ADR-002):** the cart is keyed by a session id from the `x-session-id` header or the `sid` cookie. A cart call with none generates a `crypto.randomUUID()` and sets it as an HttpOnly, SameSite=Lax cookie. Ids must match `[A-Za-z0-9-]{8,64}` or the call gets 400.
+- **Checkout is one transaction:** `db.transaction` checks every line against current stock, writes the order with a price snapshot, decrements stock with `WHERE stock >= ?`, and empties the cart. A 409 or 400 returns before any write, so nothing changes; any unexpected failure rolls back.
+- **Why no oversell:** better-sqlite3 is synchronous, so one checkout runs start to finish before the next request is handled. The guarded `UPDATE` is a second line of defence. Tests fire two checkouts at once and the last unit sells once.
+- **Order privacy:** `orders` gained `session_id` (added by an in-place `ALTER` for databases made in 1b). Another session, or none, gets 404 rather than 403, so order ids don't leak.
+- **Validation:** quantity must be a positive safe integer (not a string or float); ids are digits only; over-stock is 409, unknown product 404.
+- **Gotcha:** the 1b note said no schema change was needed in 1c, but orders had no owner column, so one small migration was required.
