@@ -3,13 +3,14 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
+import { openDb } from '../src/db.js';
 
 /** @type {import('node:http').Server} */
 let server;
 let base = '';
 
 before(async () => {
-  server = createApp().listen(0);
+  server = createApp(openDb(':memory:')).listen(0);
   await new Promise((r) => server.once('listening', r));
   const addr = /** @type {import('node:net').AddressInfo} */ (server.address());
   base = `http://127.0.0.1:${addr.port}`;
