@@ -1,8 +1,12 @@
 // @ts-check
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
+import { openDb } from './db.js';
+import { seed } from './seed.js';
 
-const { port } = loadConfig();
-createApp().listen(port, () => {
+const { port, dbPath } = loadConfig();
+const db = openDb(dbPath);
+seed(db);
+createApp(db).listen(port, () => {
   console.log(`Listening on port ${port}`);
 });
